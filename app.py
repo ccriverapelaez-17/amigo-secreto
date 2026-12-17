@@ -16,9 +16,11 @@ import streamlit as st
 from supabase import create_client
 
 from sorteo import generar_asignaciones, verificar_asignaciones, generar_codigo
-from datos_iniciales import GRUPOS, PARTICIPANTES
+from datos_iniciales import GRUPOS, PARTICIPANTES, companeros_de_actividad
 
 st.set_page_config(page_title="Amigo Secreto", page_icon="🎁")
+
+PRESUPUESTO_MAXIMO = "20.000"  # tope del regalo en pesos, para mostrar en pantalla
 
 
 # ---------------------------------------------------------------------------
@@ -84,6 +86,14 @@ def pantalla_resultado(sb, codigo: str):
 
     st.success(f"Le vas a regalar a: **{nombre_receptor}** 🎉")
     st.caption("Este resultado quedó guardado desde que se hizo el sorteo y no cambia.")
+    st.info(f"🎁 El tope del regalo es de ${PRESUPUESTO_MAXIMO} pesos.")
+
+    companeros = companeros_de_actividad(yo["nombre"])
+    if companeros:
+        st.warning(
+            "🎉 Además, recuerda: te toca planear la actividad del 24 junto "
+            f"con **{', '.join(companeros)}**."
+        )
 
     # Marca que esta persona ya vio su resultado (solo para que el
     # administrador vea avances, sin mostrarle a quién le tocó cada quien).
@@ -119,20 +129,41 @@ def panel_admin(sb):
             st.success("Participantes cargados.")
 
     with col2:
-        st.subheader("2. Hacer el sorteo")
-        ya_hecho = sorteo_ya_realizado(sb)
-        if ya_hecho:
-            st.warning("El sorteo YA se realizó. No se puede repetir.")
-        else:
-            if st.button("🎲 Realizar el sorteo (una sola vez)"):
-                hacer_sorteo(sb)
+        st.subheader("2. Sorteo de prueba")
+        st.caption(
+            "No guarda nada en la base de datos. Lo puedes correr las veces "
+            "que quieras, por ejemplo para mostrarle al grupo cómo se vería."
+        )
+        if st.button("🔄 Hacer un sorteo de prueba"):
+            mostrar_sorteo_prueba(sb)
 
     st.divider()
-    st.subheader("3. Enlaces para enviar por WhatsApp")
+    st.subheader("3. Sorteo FINAL")
+    ya_hecho = sorteo_ya_realizado(sb)
+    if ya_hecho:
+        st.warning("El sorteo final YA se realizó. No se puede repetir.")
+    else:
+        st.caption(f"🎁 El tope del regalo es de ${PRESUPUESTO_MAXIMO} pesos.")
+        st.warning(
+            "Esto se guarda de forma permanente y ya no se puede deshacer. "
+            "Úsalo solo cuando ya estés seguro."
+        )
+        confirmacion = st.text_input(
+            "Escribe la palabra confirmar para habilitar el botón del sorteo final",
+            key="confirmacion_sorteo_final",
+        )
+        if confirmacion.strip().lower() == "confirmar":
+            if st.button("🎲 Realizar el SORTEO FINAL (una sola vez)"):
+                hacer_sorteo(sb)
+        else:
+            st.caption("El botón se habilita al escribir «confirmar» arriba.")
+
+    st.divider()
+    st.subheader("4. Enlaces para enviar por WhatsApp")
     mostrar_enlaces(sb)
 
     st.divider()
-    st.subheader("4. Verificación (sin ver el resultado de nadie)")
+    st.subheader("5. Verificación (sin ver el resultado de nadie)")
     mostrar_verificacion(sb)
 
 
@@ -159,6 +190,70 @@ def cargar_participantes(sb):
                 "codigo": generar_codigo(),
             }
         ).execute()
+
+
+def mostrar_sorteo_prueba(sb):
+    """
+    Corre el algoritmo del sorteo EN MEMORIA, solo para mostrarlo en
+    pantalla (por ejemplo, para enseñarle al grupo cómo se vería).
+    No guarda nada en la base de datos y se puede repetir las veces que
+    se quiera, sin afectar el sorteo final.
+    """
+    datos = sb.table("participantes").select("id, nombre, grupo_id").execute().data
+    if len(datos) < 2:
+        st.error("Carga primero a los participantes.")
+        return
+
+    participantes_para_sorteo = [{"id": d["id"], "grupo": d["grupo_id"]} for d in datos]
+    nombre_de = {d["id"]: d["nombre"] for d in datos}
+
+    try:
+        asignaciones = generar_asignaciones(participantes_para_sorteo)
+    except RuntimeError as e:
+        st.error(str(e))
+        return
+
+    problemas = verificar_asignaciones(participantes_para_sorteo, asignaciones)
+
+    st.info(
+        "🔄 Esto es SOLO UNA PRUEBA: no se guardó nada. Puedes volver a darle "
+        "clic para ver otra combinación distinta."
+    )
+
+    if problemas:
+        st.error("Se encontraron problemas en esta prueba:")
+        for pr in problemas:
+            st.write(f"- {pr}")
+        return
+
+    st.success(
+        f"Prueba válida: {len(asignaciones)} personas, todos dan y reciben "
+        "uno, nadie se sacó a sí mismo ni a alguien de su grupo familiar."
+    )
+
+    st.write("**Resultado de la prueba (visible solo aquí, para mostrarle al grupo):**")
+    for dador_id, receptor_id in asignaciones.items():
+        st.write(f"➡️ {nombre_de[dador_id]} le regalaría a **{nombre_de[receptor_id]}**")
+
+    st.write("")
+    st.write(
+        "**Así se vería el enlace que le llegaría a cada quien por WhatsApp** "
+        "(son códigos de prueba, no funcionan de verdad; solo es para que vean "
+        "el formato antes del sorteo final):"
+    )
+    base_url_prueba = st.text_input(
+        "URL de tu app (para armar el ejemplo de enlace)",
+        key="url_prueba",
+        placeholder="https://tu-app.streamlit.app",
+    )
+    for d in datos:
+        codigo_prueba = generar_codigo()
+        link = (
+            f"{base_url_prueba}/?codigo={codigo_prueba}"
+            if base_url_prueba
+            else f"?codigo={codigo_prueba}"
+        )
+        st.code(f"{d['nombre']}: {link}", language=None)
 
 
 def hacer_sorteo(sb):

@@ -35,9 +35,33 @@ PARTICIPANTES = [
     {"nombre": "Mariela Bernal", "grupo": "G5 - Norbey y familia"},
     {"nombre": "Ángel David", "grupo": "G5 - Norbey y familia"},
     {"nombre": "Juan Felipe", "grupo": "G5 - Norbey y familia"},
-    {"nombre": "Melanie", "grupo": "G5 - Norbey y familia"},
 
     {"nombre": "Daniela Salcedo", "grupo": "G6 - Salcedo / Muñoz"},
     {"nombre": "Luz Estela Salazar", "grupo": "G6 - Salcedo / Muñoz"},
     {"nombre": "Santiago Muñoz", "grupo": "G6 - Salcedo / Muñoz"},
 ]
+
+# Equipos de a 2 (o 3, cuando no alcanza a cuadrar parejo) para la actividad
+# de la noche del 24. Cada equipo organiza un juego o dinámica para todos.
+# Esto se usa en la pantalla de resultado de cada persona, para recordarle
+# con quién le toca planear la actividad, además de a quién le da el regalo.
+EQUIPOS_ACTIVIDAD = [
+    ["Ana Milena Peláez", "Faiver Rivera"],
+    ["Sebastián Rivera", "Diego Alejandro Rivera"],
+    ["Valentina Muñoz Salazar", "Cristian Rivera"],
+    ["María Elena Muñoz", "Juan Pablo Muñoz"],
+    ["Natalia Muñoz", "Kevin Castrillón"],
+    ["James Muñoz", "Diana Chamorro"],
+    ["Norbey Muñoz", "Mariela Bernal"],
+    ["Ángel David", "Juan Felipe"],
+    ["Daniela Salcedo", "Luz Estela Salazar"],
+    ["Diafran", "Santiago Muñoz"],
+]
+
+
+def companeros_de_actividad(nombre: str):
+    """Devuelve la lista de compañeros de equipo de esa persona (sin ella misma)."""
+    for equipo in EQUIPOS_ACTIVIDAD:
+        if nombre in equipo:
+            return [n for n in equipo if n != nombre]
+    return []
