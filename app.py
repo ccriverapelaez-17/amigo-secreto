@@ -349,6 +349,46 @@ def pantalla_resultado(sb, codigo: str):
         sb.table("participantes").update({"abierto_en": "now()"}).eq("id", yo["id"]).execute()
 
 
+def pantalla_resultado_demo():
+    """
+    Vista de EJEMPLO, con datos inventados, para que el administrador le
+    pueda mostrar a alguien (por ejemplo a su mamá) exactamente cómo se va
+    a ver la pantalla real, sin necesidad de haber hecho el sorteo todavía.
+    Se accede siempre con el mismo enlace fijo (...?demo=1), no depende de
+    ningún participante ni de la base de datos.
+    """
+    copitos_de_nieve()
+    encabezado("🎄 Tu Amigo Secreto 🎁")
+
+    st.info(
+        "👀 Esta es una vista de EJEMPLO, con nombres inventados, solo para "
+        "mostrar cómo se va a ver la pantalla real. No es un resultado de "
+        "verdad."
+    )
+
+    st.markdown(
+        '<div class="saludo">¡Hola, <b>Juan Pérez (ejemplo)</b>! 👋</div>',
+        unsafe_allow_html=True,
+    )
+
+    st.markdown(
+        """
+        <div class="tarjeta-regalo">
+            <div class="etiqueta">Le vas a regalar a</div>
+            <div class="nombre-receptor">🎁 María Ejemplo 🎁</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.caption("Este resultado quedó guardado desde que se hizo el sorteo y no cambia.")
+    st.info(f"💰 El tope del regalo es de ${PRESUPUESTO_MAXIMO} pesos.")
+    st.warning(
+        "🎉 Además, recuerda: te toca planear la actividad del 24 junto "
+        "con **Compañero Ejemplo 1, Compañero Ejemplo 2**."
+    )
+    st.snow()
+
+
 # ---------------------------------------------------------------------------
 # Panel de administración
 # ---------------------------------------------------------------------------
@@ -396,6 +436,16 @@ def pantalla_login_admin(sb):
         )
         if st.button("🔄 Hacer un sorteo de prueba"):
             mostrar_sorteo_prueba(sb)
+
+        st.divider()
+        st.markdown("**Enlace de EJEMPLO para mostrarle a cualquiera**")
+        st.caption(
+            "Este enlace es siempre el mismo y muestra la pantalla de "
+            "resultado con nombres inventados. Sirve para enseñarle a "
+            "alguien cómo se va a ver, sin necesidad de hacer el sorteo "
+            "final todavía."
+        )
+        st.code(f"{URL_APP}/?demo=1", language=None)
 
     with tab_final:
         st.markdown("**Sorteo FINAL**")
@@ -649,6 +699,10 @@ def main():
 
     if codigo:
         pantalla_resultado(sb, codigo)
+        return
+
+    if "demo" in st.query_params:
+        pantalla_resultado_demo()
         return
 
     # Pantalla principal: la misma para todos, en el mismo enlace de la app.
