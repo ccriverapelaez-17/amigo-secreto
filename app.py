@@ -30,6 +30,12 @@ st.set_page_config(
 
 PRESUPUESTO_MAXIMO = "20.000"  # tope del regalo en pesos, para mostrar en pantalla
 
+# URL pública de la app, ya desplegada en Streamlit Community Cloud. Se usa
+# para armar los enlaces personales, así no hay que escribirla cada vez.
+# Si algún día cambia (por ejemplo si se renombra la app), solo se actualiza
+# esta línea.
+URL_APP = "https://amigo-appo-a2ysrl9ybtaywo5d44casw.streamlit.app"
+
 
 # ---------------------------------------------------------------------------
 # Estilo navideño (CSS). Solo apariencia, no cambia ninguna lógica.
@@ -185,18 +191,21 @@ def inyectar_estilos():
             border-color: rgba(246, 215, 118, 0.25) !important;
         }
 
-        /* Mensajes nativos de Streamlit (success/info/warning/error):
-           bordes redondeados y fondo oscuro translúcido a juego con el
-           resto, para que el texto claro de arriba siga siendo legible. */
+        /* Mensajes nativos de Streamlit (success/info/warning/error): estos
+           traen su propio fondo CLARO de Streamlit (blanco, celeste, etc.),
+           así que aquí el texto se deja OSCURO a propósito, para que
+           contraste bien contra ese fondo claro (letra blanca sobre blanco
+           era justo el problema que se estaba viendo). */
         div[data-testid="stAlert"] {
             border-radius: 14px;
-            background: rgba(255, 255, 255, 0.1) !important;
-            border: 1px solid rgba(246, 215, 118, 0.35);
+            border: 1px solid rgba(0, 0, 0, 0.08);
         }
         div[data-testid="stAlert"] p,
         div[data-testid="stAlert"] span,
+        div[data-testid="stAlert"] li,
         div[data-testid="stAlert"] div[data-testid="stMarkdownContainer"] {
-            color: #fffaf0 !important;
+            color: #1a2e22 !important;
+            font-weight: 500;
         }
 
         /* Pie de página discreto */
@@ -501,18 +510,9 @@ def mostrar_sorteo_prueba(sb):
         "(son códigos de prueba, no funcionan de verdad; solo es para que vean "
         "el formato antes del sorteo final):"
     )
-    base_url_prueba = st.text_input(
-        "URL de tu app (para armar el ejemplo de enlace)",
-        key="url_prueba",
-        placeholder="https://tu-app.streamlit.app",
-    )
     for d in datos:
         codigo_prueba = generar_codigo()
-        link = (
-            f"{base_url_prueba}/?codigo={codigo_prueba}"
-            if base_url_prueba
-            else f"?codigo={codigo_prueba}"
-        )
+        link = f"{URL_APP}/?codigo={codigo_prueba}"
         st.markdown(f"**{d['nombre']}**")
         st.code(mensaje_whatsapp(d["nombre"], link), language=None)
 
@@ -593,10 +593,6 @@ def mensaje_whatsapp(nombre: str, link: str) -> str:
 
 
 def mostrar_enlaces(sb):
-    base_url = st.text_input(
-        "URL pública de tu app (la que te da Streamlit Community Cloud)",
-        placeholder="https://tu-app.streamlit.app",
-    )
     datos = sb.table("participantes").select("nombre, codigo, abierto_en").execute().data
     if not datos:
         st.caption("Todavía no hay participantes cargados.")
@@ -609,7 +605,7 @@ def mostrar_enlaces(sb):
 
     for d in datos:
         estado = "✅ ya lo abrió" if d.get("abierto_en") else "⏳ pendiente"
-        link = f"{base_url}/?codigo={d['codigo']}" if base_url else f"?codigo={d['codigo']}"
+        link = f"{URL_APP}/?codigo={d['codigo']}"
         with st.container():
             st.markdown(f"**{d['nombre']}** &nbsp;·&nbsp; {estado}")
             st.code(mensaje_whatsapp(d["nombre"], link), language=None)
