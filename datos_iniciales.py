@@ -41,21 +41,16 @@ PARTICIPANTES = [
     {"nombre": "Santiago Muñoz", "grupo": "G6 - Salcedo / Muñoz"},
 ]
 
-# Equipos de a 2 (o 3, cuando no alcanza a cuadrar parejo) para la actividad
-# de la noche del 24. Cada equipo organiza un juego o dinámica para todos.
-# Esto se usa en la pantalla de resultado de cada persona, para recordarle
-# con quién le toca planear la actividad, además de a quién le da el regalo.
+# Equipos de 4 personas para la actividad de la noche del 24. Cada equipo
+# organiza un juego corto (máximo 10 minutos) para todos. Esto se usa en la
+# pantalla de resultado de cada persona, para recordarle con quién le toca
+# planear la actividad, además de a quién le da el regalo.
 EQUIPOS_ACTIVIDAD = [
-    ["Ana Milena Peláez", "Faiver Rivera"],
-    ["Sebastián Rivera", "Diego Alejandro Rivera"],
-    ["Valentina Muñoz Salazar", "Cristian Rivera"],
-    ["María Elena Muñoz", "Juan Pablo Muñoz"],
-    ["Natalia Muñoz", "Kevin Castrillón"],
-    ["James Muñoz", "Diana Chamorro"],
-    ["Norbey Muñoz", "Mariela Bernal"],
-    ["Ángel David", "Juan Felipe"],
-    ["Daniela Salcedo", "Luz Estela Salazar"],
-    ["Diafran", "Santiago Muñoz"],
+    ["Ana Milena Peláez", "Faiver Rivera", "Sebastián Rivera", "Diego Alejandro Rivera"],
+    ["James Muñoz", "Diana Chamorro", "Diafran", "Santiago Muñoz"],
+    ["María Elena Muñoz", "Juan Pablo Muñoz", "Natalia Muñoz", "Kevin Castrillón"],
+    ["Norbey Muñoz", "Mariela Bernal", "Ángel David", "Juan Felipe"],
+    ["Valentina Muñoz Salazar", "Cristian Rivera", "Luz Estela Salazar", "Daniela Salcedo"],
 ]
 
 

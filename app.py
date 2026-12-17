@@ -40,6 +40,9 @@ def inyectar_estilos():
         <style>
         @import url('https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Poppins:wght@400;500;600;700&display=swap');
 
+        html {
+            font-size: 18px; /* letra base más grande en todo el sitio */
+        }
         html, body, [class*="css"] {
             font-family: 'Poppins', sans-serif;
         }
@@ -49,10 +52,19 @@ def inyectar_estilos():
             background: radial-gradient(circle at 20% 0%, #1f3d2b 0%, #0d1f14 55%, #091410 100%);
         }
 
-        /* Angosta el contenido y le da aire, pensado para pantalla de celular */
+        /* Oculta la barra superior vacía de Streamlit, que es lo que
+           empujaba el título contra el borde y lo recortaba */
+        header[data-testid="stHeader"] {
+            background: transparent;
+            height: 2.2rem;
+        }
+
+        /* Angosta el contenido y le da aire, pensado para pantalla de celular.
+           El padding-top extra evita que el título quede pegado/recortado
+           arriba de la pantalla. */
         .block-container {
             max-width: 560px;
-            padding-top: 1.2rem;
+            padding-top: 2.2rem;
             padding-bottom: 3rem;
         }
 
@@ -60,29 +72,52 @@ def inyectar_estilos():
         .titulo-navidad {
             font-family: 'Mountains of Christmas', cursive;
             font-size: 3rem;
-            line-height: 1.1;
+            line-height: 1.3;
             text-align: center;
             color: #f6d776;
             text-shadow: 0 0 14px rgba(246, 215, 118, 0.45);
-            margin-bottom: 0.1rem;
+            margin: 0 0 0.3rem 0;
+            padding-top: 0.3rem;
         }
 
         .subtitulo-navidad {
             text-align: center;
-            color: #e8f1ea;
-            font-size: 1.02rem;
-            opacity: 0.9;
+            color: #f3f8f4;
+            font-size: 1.15rem;
+            opacity: 0.95;
             margin-bottom: 1.4rem;
+        }
+
+        /* Todo el texto normal (párrafos, títulos de sección, listas,
+           etiquetas de campos) pasa a un tono claro, para que se lea bien
+           sobre el fondo oscuro. Las cajas de éxito/info/aviso/error de
+           Streamlit se ajustan aparte, más abajo, para que mantengan buen
+           contraste con su propio color de fondo. */
+        div[data-testid="stMarkdownContainer"],
+        div[data-testid="stMarkdownContainer"] p,
+        div[data-testid="stMarkdownContainer"] li,
+        div[data-testid="stMarkdownContainer"] span,
+        div[data-testid="stMarkdownContainer"] h1,
+        div[data-testid="stMarkdownContainer"] h2,
+        div[data-testid="stMarkdownContainer"] h3,
+        div[data-testid="stMarkdownContainer"] h4,
+        div[data-testid="stCaptionContainer"],
+        label,
+        .stTabs [data-baseweb="tab"] p {
+            color: #f5f5f0 !important;
+            font-size: 1.05rem;
         }
 
         /* Tarjetas genéricas */
         .tarjeta {
-            background: rgba(255, 255, 255, 0.06);
-            border: 1px solid rgba(246, 215, 118, 0.25);
+            background: rgba(255, 255, 255, 0.09);
+            border: 1px solid rgba(246, 215, 118, 0.3);
             border-radius: 18px;
             padding: 1.4rem 1.3rem;
             margin-bottom: 1.1rem;
             box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+            color: #fdfdfd;
+            font-size: 1.05rem;
         }
 
         /* Tarjeta grande donde se revela el resultado */
@@ -150,10 +185,18 @@ def inyectar_estilos():
             border-color: rgba(246, 215, 118, 0.25) !important;
         }
 
-        /* Mensajes nativos de Streamlit (success/info/warning/error) con
-           bordes redondeados para que combinen con el resto */
+        /* Mensajes nativos de Streamlit (success/info/warning/error):
+           bordes redondeados y fondo oscuro translúcido a juego con el
+           resto, para que el texto claro de arriba siga siendo legible. */
         div[data-testid="stAlert"] {
             border-radius: 14px;
+            background: rgba(255, 255, 255, 0.1) !important;
+            border: 1px solid rgba(246, 215, 118, 0.35);
+        }
+        div[data-testid="stAlert"] p,
+        div[data-testid="stAlert"] span,
+        div[data-testid="stAlert"] div[data-testid="stMarkdownContainer"] {
+            color: #fffaf0 !important;
         }
 
         /* Pie de página discreto */
