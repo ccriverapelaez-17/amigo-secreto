@@ -10,6 +10,9 @@ Tres partes, controladas por la URL:
 La base de datos es Supabase. El sorteo se calcula una sola vez y se guarda
 en la tabla "asignaciones"; después de eso el botón de sortear queda
 bloqueado y nadie puede volver a calcularlo.
+
+Diseño pensado primero para celular: todo en una sola columna, botones de
+ancho completo y fáciles de tocar, tipografía grande y legible.
 """
 
 import streamlit as st
@@ -18,9 +21,190 @@ from supabase import create_client
 from sorteo import generar_asignaciones, verificar_asignaciones, generar_codigo
 from datos_iniciales import GRUPOS, PARTICIPANTES, companeros_de_actividad
 
-st.set_page_config(page_title="Amigo Secreto", page_icon="🎁")
+st.set_page_config(
+    page_title="Amigo Secreto",
+    page_icon="🎄",
+    layout="centered",
+    initial_sidebar_state="collapsed",
+)
 
 PRESUPUESTO_MAXIMO = "20.000"  # tope del regalo en pesos, para mostrar en pantalla
+
+
+# ---------------------------------------------------------------------------
+# Estilo navideño (CSS). Solo apariencia, no cambia ninguna lógica.
+# ---------------------------------------------------------------------------
+def inyectar_estilos():
+    st.markdown(
+        """
+        <style>
+        @import url('https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Poppins:wght@400;500;600;700&display=swap');
+
+        html, body, [class*="css"] {
+            font-family: 'Poppins', sans-serif;
+        }
+
+        /* Fondo general: verde navideño oscuro con un leve degradado */
+        .stApp {
+            background: radial-gradient(circle at 20% 0%, #1f3d2b 0%, #0d1f14 55%, #091410 100%);
+        }
+
+        /* Angosta el contenido y le da aire, pensado para pantalla de celular */
+        .block-container {
+            max-width: 560px;
+            padding-top: 1.2rem;
+            padding-bottom: 3rem;
+        }
+
+        /* Título festivo */
+        .titulo-navidad {
+            font-family: 'Mountains of Christmas', cursive;
+            font-size: 3rem;
+            line-height: 1.1;
+            text-align: center;
+            color: #f6d776;
+            text-shadow: 0 0 14px rgba(246, 215, 118, 0.45);
+            margin-bottom: 0.1rem;
+        }
+
+        .subtitulo-navidad {
+            text-align: center;
+            color: #e8f1ea;
+            font-size: 1.02rem;
+            opacity: 0.9;
+            margin-bottom: 1.4rem;
+        }
+
+        /* Tarjetas genéricas */
+        .tarjeta {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(246, 215, 118, 0.25);
+            border-radius: 18px;
+            padding: 1.4rem 1.3rem;
+            margin-bottom: 1.1rem;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+        }
+
+        /* Tarjeta grande donde se revela el resultado */
+        .tarjeta-regalo {
+            background: linear-gradient(145deg, #a3171b 0%, #7a1114 100%);
+            border: 2px solid #f6d776;
+            border-radius: 22px;
+            padding: 2rem 1.5rem;
+            text-align: center;
+            color: #fffaf0;
+            box-shadow: 0 14px 34px rgba(0, 0, 0, 0.4);
+            margin: 1rem 0 1.3rem 0;
+        }
+        .tarjeta-regalo .etiqueta {
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            font-size: 0.8rem;
+            opacity: 0.85;
+            margin-bottom: 0.4rem;
+        }
+        .tarjeta-regalo .nombre-receptor {
+            font-family: 'Mountains of Christmas', cursive;
+            font-size: 2.6rem;
+            line-height: 1.15;
+            color: #ffe9b3;
+            margin: 0.2rem 0 0.4rem 0;
+        }
+
+        /* Saludo con el nombre de quien abre su enlace */
+        .saludo {
+            text-align: center;
+            font-size: 1.15rem;
+            color: #f6f6f0;
+            margin-bottom: 0.2rem;
+        }
+
+        /* Botones: ancho completo, grandes, fáciles de tocar en celular */
+        .stButton > button, .stDownloadButton > button {
+            width: 100%;
+            border-radius: 14px;
+            padding: 0.7rem 1rem;
+            font-weight: 600;
+            font-size: 1rem;
+            background: linear-gradient(135deg, #b91c1c, #7a1114);
+            color: #fffaf0;
+            border: 1px solid #f6d776;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.25);
+            transition: transform 0.05s ease-in-out;
+        }
+        .stButton > button:hover {
+            border-color: #ffe9b3;
+            color: #ffffff;
+        }
+        .stButton > button:active {
+            transform: scale(0.98);
+        }
+
+        /* Campos de texto */
+        .stTextInput > div > div > input {
+            border-radius: 12px;
+        }
+
+        /* Separadores más discretos */
+        hr {
+            border-color: rgba(246, 215, 118, 0.25) !important;
+        }
+
+        /* Mensajes nativos de Streamlit (success/info/warning/error) con
+           bordes redondeados para que combinen con el resto */
+        div[data-testid="stAlert"] {
+            border-radius: 14px;
+        }
+
+        /* Pie de página discreto */
+        .pie-navidad {
+            text-align: center;
+            font-size: 0.85rem;
+            color: #cfe3d6;
+            opacity: 0.7;
+            margin-top: 2rem;
+        }
+
+        /* Copitos de nieve decorativos cayendo arriba de la pantalla */
+        .nieve {
+            position: fixed;
+            top: -10px;
+            z-index: 0;
+            color: #ffffff;
+            opacity: 0.75;
+            animation: caer linear infinite;
+            pointer-events: none;
+        }
+        @keyframes caer {
+            to { transform: translateY(105vh) rotate(360deg); }
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def copitos_de_nieve(cantidad: int = 18):
+    """Pequeña decoración de nieve cayendo, solo visual."""
+    import random
+
+    copos_html = ""
+    for _ in range(cantidad):
+        izquierda = random.randint(0, 100)
+        duracion = round(random.uniform(6, 14), 1)
+        retraso = round(random.uniform(0, 10), 1)
+        tam = round(random.uniform(0.8, 1.6), 2)
+        copos_html += (
+            f'<span class="nieve" style="left:{izquierda}vw; font-size:{tam}rem; '
+            f'animation-duration:{duracion}s; animation-delay:-{retraso}s;">❄</span>'
+        )
+    st.markdown(copos_html, unsafe_allow_html=True)
+
+
+def encabezado(titulo: str, subtitulo: str = ""):
+    st.markdown(f'<div class="titulo-navidad">{titulo}</div>', unsafe_allow_html=True)
+    if subtitulo:
+        st.markdown(f'<div class="subtitulo-navidad">{subtitulo}</div>', unsafe_allow_html=True)
 
 
 # ---------------------------------------------------------------------------
@@ -49,7 +233,8 @@ def marcar_sorteo_realizado(sb):
 # Pantalla de resultado personal: ?codigo=xxxx
 # ---------------------------------------------------------------------------
 def pantalla_resultado(sb, codigo: str):
-    st.title("🎁 Tu Amigo Secreto")
+    copitos_de_nieve()
+    encabezado("🎄 Tu Amigo Secreto 🎁")
 
     participante = (
         sb.table("participantes")
@@ -62,10 +247,11 @@ def pantalla_resultado(sb, codigo: str):
         return
 
     yo = participante.data[0]
-    st.write(f"Hola, **{yo['nombre']}** 👋")
+    st.markdown(f'<div class="saludo">¡Hola, <b>{yo["nombre"]}</b>! 👋</div>', unsafe_allow_html=True)
 
     if not sorteo_ya_realizado(sb):
-        st.info("El sorteo todavía no se ha realizado. Te avisaremos cuando esté listo.")
+        st.markdown("<br>", unsafe_allow_html=True)
+        st.info("🕯️ El sorteo todavía no se ha realizado. Te avisaremos cuando esté listo.")
         return
 
     asignacion = (
@@ -84,9 +270,17 @@ def pantalla_resultado(sb, codigo: str):
     )
     nombre_receptor = receptor.data[0]["nombre"]
 
-    st.success(f"Le vas a regalar a: **{nombre_receptor}** 🎉")
+    st.markdown(
+        f"""
+        <div class="tarjeta-regalo">
+            <div class="etiqueta">Le vas a regalar a</div>
+            <div class="nombre-receptor">🎁 {nombre_receptor} 🎁</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
     st.caption("Este resultado quedó guardado desde que se hizo el sorteo y no cambia.")
-    st.info(f"🎁 El tope del regalo es de ${PRESUPUESTO_MAXIMO} pesos.")
+    st.info(f"💰 El tope del regalo es de ${PRESUPUESTO_MAXIMO} pesos.")
 
     companeros = companeros_de_actividad(yo["nombre"])
     if companeros:
@@ -94,6 +288,8 @@ def pantalla_resultado(sb, codigo: str):
             "🎉 Además, recuerda: te toca planear la actividad del 24 junto "
             f"con **{', '.join(companeros)}**."
         )
+
+    st.snow()
 
     # Marca que esta persona ya vio su resultado (solo para que el
     # administrador vea avances, sin mostrarle a quién le tocó cada quien).
@@ -104,67 +300,104 @@ def pantalla_resultado(sb, codigo: str):
 # ---------------------------------------------------------------------------
 # Panel de administración
 # ---------------------------------------------------------------------------
-def panel_admin(sb):
-    st.title("🛠️ Panel de administración")
+def pantalla_login_admin(sb):
+    """
+    Pantalla de acceso del administrador. Solo se llega aquí entrando con
+    el enlace secreto (agregando ?admin=1 al final de la URL de la app).
+    Nadie más ve ni siquiera que esta pantalla existe.
+    """
+    copitos_de_nieve()
+    st.markdown(
+        """
+        <div class="tarjeta" style="text-align:center;">
+            <div style="font-size:2.4rem; margin-bottom:0.3rem;">🔐</div>
+            <div style="font-size:1.3rem; font-weight:600; color:#fffaf0;">
+                Acceso de administrador
+            </div>
+            <div style="opacity:0.8; margin-top:0.3rem;">
+                Esta sección es solo para ti.
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
-    clave = st.text_input("Clave de administrador", type="password")
+    clave = st.text_input("Clave de administrador", type="password", label_visibility="collapsed", placeholder="Escribe tu clave")
     if clave != st.secrets.get("ADMIN_PASSWORD", ""):
         if clave:
             st.error("Clave incorrecta.")
         return
 
-    st.success("Acceso concedido.")
+    st.success("Acceso concedido. ✅")
 
-    col1, col2 = st.columns(2)
+    tab_participantes, tab_prueba, tab_final, tab_enlaces, tab_verif = st.tabs(
+        ["👪 Participantes", "🔄 Prueba", "🎲 Sorteo final", "🔗 Enlaces", "✅ Verificar"]
+    )
 
-    with col1:
-        st.subheader("1. Cargar participantes")
+    with tab_participantes:
+        st.markdown("**Cargar participantes**")
         st.caption(
-            "Esto crea los grupos y los participantes definidos en "
+            "Crea los grupos y los participantes definidos en "
             "datos_iniciales.py, con un código único y seguro para cada uno. "
-            "Solo hazlo una vez."
+            "Se puede volver a dar clic sin duplicar a quien ya exista."
         )
-        if st.button("Cargar participantes"):
+        if st.button("📥 Cargar participantes"):
             cargar_participantes(sb)
             st.success("Participantes cargados.")
 
-    with col2:
-        st.subheader("2. Sorteo de prueba")
+    with tab_prueba:
+        st.markdown("**Sorteo de prueba**")
         st.caption(
-            "No guarda nada en la base de datos. Lo puedes correr las veces "
-            "que quieras, por ejemplo para mostrarle al grupo cómo se vería."
+            "No guarda nada en la base de datos. Se puede correr las veces "
+            "que se quiera, por ejemplo para mostrarle al grupo cómo se vería."
         )
         if st.button("🔄 Hacer un sorteo de prueba"):
             mostrar_sorteo_prueba(sb)
 
-    st.divider()
-    st.subheader("3. Sorteo FINAL")
-    ya_hecho = sorteo_ya_realizado(sb)
-    if ya_hecho:
-        st.warning("El sorteo final YA se realizó. No se puede repetir.")
-    else:
-        st.caption(f"🎁 El tope del regalo es de ${PRESUPUESTO_MAXIMO} pesos.")
-        st.warning(
-            "Esto se guarda de forma permanente y ya no se puede deshacer. "
-            "Úsalo solo cuando ya estés seguro."
-        )
-        confirmacion = st.text_input(
-            "Escribe la palabra confirmar para habilitar el botón del sorteo final",
-            key="confirmacion_sorteo_final",
-        )
-        if confirmacion.strip().lower() == "confirmar":
-            if st.button("🎲 Realizar el SORTEO FINAL (una sola vez)"):
-                hacer_sorteo(sb)
+    with tab_final:
+        st.markdown("**Sorteo FINAL**")
+        ya_hecho = sorteo_ya_realizado(sb)
+        if ya_hecho:
+            st.warning("El sorteo final YA se realizó. No se puede repetir. 🔒")
         else:
-            st.caption("El botón se habilita al escribir «confirmar» arriba.")
+            st.caption(f"💰 El tope del regalo es de ${PRESUPUESTO_MAXIMO} pesos.")
+            st.warning(
+                "Esto se guarda de forma permanente y ya no se puede deshacer. "
+                "Úsalo solo cuando ya estés seguro."
+            )
+            confirmacion = st.text_input(
+                "Escribe la palabra confirmar para habilitar el botón",
+                key="confirmacion_sorteo_final",
+            )
+            if confirmacion.strip().lower() == "confirmar":
+                if st.button("🎲 Realizar el SORTEO FINAL (una sola vez)"):
+                    hacer_sorteo(sb)
+            else:
+                st.caption("El botón se habilita al escribir «confirmar» arriba.")
 
-    st.divider()
-    st.subheader("4. Enlaces para enviar por WhatsApp")
-    mostrar_enlaces(sb)
+    with tab_enlaces:
+        st.markdown("**Enlaces para enviar por WhatsApp**")
+        mostrar_enlaces(sb)
 
-    st.divider()
-    st.subheader("5. Verificación (sin ver el resultado de nadie)")
-    mostrar_verificacion(sb)
+    with tab_verif:
+        st.markdown("**Verificación** (sin ver el resultado de nadie)")
+        mostrar_verificacion(sb)
+
+
+def asegurar_participantes_cargados(sb):
+    """
+    Se ejecuta solo, cada vez que alguien abre la app. Si todavía no hay
+    participantes en la base de datos (o faltan algunos de los definidos en
+    datos_iniciales.py), los carga automáticamente, sin que el administrador
+    tenga que entrar a darle clic a ningún botón.
+    """
+    existentes = {
+        p["nombre"]
+        for p in sb.table("participantes").select("nombre").execute().data
+    }
+    faltan = [p for p in PARTICIPANTES if p["nombre"] not in existentes]
+    if faltan:
+        cargar_participantes(sb)
 
 
 def cargar_participantes(sb):
@@ -231,12 +464,12 @@ def mostrar_sorteo_prueba(sb):
         "uno, nadie se sacó a sí mismo ni a alguien de su grupo familiar."
     )
 
-    st.write("**Resultado de la prueba (visible solo aquí, para mostrarle al grupo):**")
+    st.markdown("**Resultado de la prueba** (visible solo aquí, para mostrarle al grupo):")
     for dador_id, receptor_id in asignaciones.items():
         st.write(f"➡️ {nombre_de[dador_id]} le regalaría a **{nombre_de[receptor_id]}**")
 
     st.write("")
-    st.write(
+    st.markdown(
         "**Así se vería el enlace que le llegaría a cada quien por WhatsApp** "
         "(son códigos de prueba, no funcionan de verdad; solo es para que vean "
         "el formato antes del sorteo final):"
@@ -253,7 +486,8 @@ def mostrar_sorteo_prueba(sb):
             if base_url_prueba
             else f"?codigo={codigo_prueba}"
         )
-        st.code(f"{d['nombre']}: {link}", language=None)
+        st.markdown(f"**{d['nombre']}**")
+        st.code(mensaje_whatsapp(d["nombre"], link), language=None)
 
 
 def hacer_sorteo(sb):
@@ -285,8 +519,34 @@ def hacer_sorteo(sb):
     sb.table("asignaciones").insert(filas).execute()
     marcar_sorteo_realizado(sb)
 
-    st.success("¡Sorteo realizado y guardado! Ya no se puede repetir.")
+    st.success("¡Sorteo realizado y guardado! Ya no se puede repetir. 🔒")
     st.balloons()
+
+
+# Distintos saludos navideños, para que los mensajes no se vean todos
+# idénticos cuando se mandan uno tras otro por WhatsApp.
+SALUDOS_NAVIDENOS = [
+    "🎄✨ ¡Hola, {nombre}! ✨🎄",
+    "🎅 ¡Ho, ho, ho, {nombre}! 🎅",
+    "❄️ ¡Feliz Navidad, {nombre}! ❄️",
+    "🔔 ¡Atención, {nombre}! 🔔",
+]
+
+
+def mensaje_whatsapp(nombre: str, link: str) -> str:
+    primer_nombre = nombre.split()[0]
+    indice = abs(hash(nombre)) % len(SALUDOS_NAVIDENOS)
+    saludo = SALUDOS_NAVIDENOS[indice].format(nombre=primer_nombre)
+
+    return (
+        f"{saludo}\n\n"
+        "Ya estás dentro del sorteo de Amigo Secreto de la familia 🎁\n"
+        "Toca tu enlace personal para descubrir a quién le regalas este año:\n\n"
+        f"{link}\n\n"
+        "💰 Recuerda: el tope del regalo es de $20.000 pesos.\n"
+        "🤫 Este enlace es solo tuyo, no lo compartas.\n\n"
+        "¡Que la magia de la Navidad te acompañe! 🎅🌟"
+    )
 
 
 def mostrar_enlaces(sb):
@@ -299,11 +559,17 @@ def mostrar_enlaces(sb):
         st.caption("Todavía no hay participantes cargados.")
         return
 
+    st.caption(
+        "📋 Cada bloque de abajo es un mensaje completo, listo para copiar y "
+        "pegar directo en el chat de WhatsApp de esa persona."
+    )
+
     for d in datos:
         estado = "✅ ya lo abrió" if d.get("abierto_en") else "⏳ pendiente"
         link = f"{base_url}/?codigo={d['codigo']}" if base_url else f"?codigo={d['codigo']}"
-        st.code(f"{d['nombre']}: {link}", language=None)
-        st.caption(estado)
+        with st.container():
+            st.markdown(f"**{d['nombre']}** &nbsp;·&nbsp; {estado}")
+            st.code(mensaje_whatsapp(d["nombre"], link), language=None)
 
 
 def mostrar_verificacion(sb):
@@ -337,20 +603,38 @@ def mostrar_verificacion(sb):
 # Enrutamiento principal
 # ---------------------------------------------------------------------------
 def main():
+    inyectar_estilos()
     sb = get_client()
+    asegurar_participantes_cargados(sb)
     codigo = st.query_params.get("codigo")
+    es_admin = "admin" in st.query_params
 
     if codigo:
         pantalla_resultado(sb, codigo)
         return
 
-    st.title("🎁 Amigo Secreto")
-    st.write(
-        "Si recibiste un enlace personal por WhatsApp, ábrelo directamente "
-        "ahí para ver tu resultado."
+    if es_admin:
+        # Solo se llega aquí con el enlace secreto (...?admin=1). Nadie más
+        # ve esta pantalla ni sabe que existe.
+        pantalla_login_admin(sb)
+        return
+
+    # Pantalla pública normal: la que ve cualquiera que abra la URL base.
+    # No menciona nada de administración.
+    copitos_de_nieve()
+    encabezado("🎄 Amigo Secreto 🎁", "Sorteo familiar de Navidad")
+
+    st.markdown(
+        """
+        <div class="tarjeta" style="text-align:center;">
+            📱 Si recibiste un enlace personal por WhatsApp, ábrelo directamente
+            ahí para ver tu resultado.
+        </div>
+        """,
+        unsafe_allow_html=True,
     )
-    with st.expander("Soy el administrador"):
-        panel_admin(sb)
+
+    st.markdown('<div class="pie-navidad">🎅 ¡Feliz Navidad en familia! 🎄</div>', unsafe_allow_html=True)
 
 
 if __name__ == "__main__":
