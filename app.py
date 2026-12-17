@@ -345,11 +345,10 @@ def pantalla_resultado(sb, codigo: str):
 # ---------------------------------------------------------------------------
 def pantalla_login_admin(sb):
     """
-    Pantalla de acceso del administrador. Solo se llega aquí entrando con
-    el enlace secreto (agregando ?admin=1 al final de la URL de la app).
-    Nadie más ve ni siquiera que esta pantalla existe.
+    Pantalla de acceso del administrador. Se llega aquí abriendo el
+    desplegable "Iniciar sesión como administrador" en la pantalla
+    principal de la app.
     """
-    copitos_de_nieve()
     st.markdown(
         """
         <div class="tarjeta" style="text-align:center;">
@@ -373,20 +372,12 @@ def pantalla_login_admin(sb):
 
     st.success("Acceso concedido. ✅")
 
-    tab_participantes, tab_prueba, tab_final, tab_enlaces, tab_verif = st.tabs(
-        ["👪 Participantes", "🔄 Prueba", "🎲 Sorteo final", "🔗 Enlaces", "✅ Verificar"]
-    )
+    cantidad = len(sb.table("participantes").select("id").execute().data)
+    st.caption(f"👪 {cantidad} participantes cargados automáticamente.")
 
-    with tab_participantes:
-        st.markdown("**Cargar participantes**")
-        st.caption(
-            "Crea los grupos y los participantes definidos en "
-            "datos_iniciales.py, con un código único y seguro para cada uno. "
-            "Se puede volver a dar clic sin duplicar a quien ya exista."
-        )
-        if st.button("📥 Cargar participantes"):
-            cargar_participantes(sb)
-            st.success("Participantes cargados.")
+    tab_prueba, tab_final, tab_enlaces, tab_verif = st.tabs(
+        ["🔄 Prueba", "🎲 Sorteo final", "🔗 Enlaces", "✅ Verificar"]
+    )
 
     with tab_prueba:
         st.markdown("**Sorteo de prueba**")
@@ -408,15 +399,8 @@ def pantalla_login_admin(sb):
                 "Esto se guarda de forma permanente y ya no se puede deshacer. "
                 "Úsalo solo cuando ya estés seguro."
             )
-            confirmacion = st.text_input(
-                "Escribe la palabra confirmar para habilitar el botón",
-                key="confirmacion_sorteo_final",
-            )
-            if confirmacion.strip().lower() == "confirmar":
-                if st.button("🎲 Realizar el SORTEO FINAL (una sola vez)"):
-                    hacer_sorteo(sb)
-            else:
-                st.caption("El botón se habilita al escribir «confirmar» arriba.")
+            if st.button("🎲 Realizar el SORTEO FINAL (una sola vez)"):
+                dialogo_confirmar_sorteo_final(sb)
 
     with tab_enlaces:
         st.markdown("**Enlaces para enviar por WhatsApp**")
@@ -531,6 +515,22 @@ def mostrar_sorteo_prueba(sb):
         )
         st.markdown(f"**{d['nombre']}**")
         st.code(mensaje_whatsapp(d["nombre"], link), language=None)
+
+
+@st.dialog("¿Estás seguro de realizar el sorteo final?")
+def dialogo_confirmar_sorteo_final(sb):
+    st.write(
+        "Esto va a guardar el resultado de forma permanente. Después de "
+        "esto, el sorteo queda bloqueado y ya no se puede repetir."
+    )
+    col_si, col_no = st.columns(2)
+    with col_si:
+        if st.button("✅ Sí, realizar sorteo", use_container_width=True):
+            hacer_sorteo(sb)
+            st.rerun()
+    with col_no:
+        if st.button("❌ Cancelar", use_container_width=True):
+            st.rerun()
 
 
 def hacer_sorteo(sb):
@@ -650,20 +650,12 @@ def main():
     sb = get_client()
     asegurar_participantes_cargados(sb)
     codigo = st.query_params.get("codigo")
-    es_admin = "admin" in st.query_params
 
     if codigo:
         pantalla_resultado(sb, codigo)
         return
 
-    if es_admin:
-        # Solo se llega aquí con el enlace secreto (...?admin=1). Nadie más
-        # ve esta pantalla ni sabe que existe.
-        pantalla_login_admin(sb)
-        return
-
-    # Pantalla pública normal: la que ve cualquiera que abra la URL base.
-    # No menciona nada de administración.
+    # Pantalla principal: la misma para todos, en el mismo enlace de la app.
     copitos_de_nieve()
     encabezado("🎄 Amigo Secreto 🎁", "Sorteo familiar de Navidad")
 
@@ -676,6 +668,9 @@ def main():
         """,
         unsafe_allow_html=True,
     )
+
+    with st.expander("🔐 Iniciar sesión como administrador"):
+        pantalla_login_admin(sb)
 
     st.markdown('<div class="pie-navidad">🎅 ¡Feliz Navidad en familia! 🎄</div>', unsafe_allow_html=True)
 
